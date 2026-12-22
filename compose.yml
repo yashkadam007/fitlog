@@ -1,0 +1,17 @@
+services:
+  web:
+    image: localhost/fitlog:stable
+    container_name: fitlog-web
+    environment:
+      FITLOG_HOSTS: "${FITLOG_IP}:8091,${FITLOG_NAME}:8091,${FITLOG_DNS}:8091"
+    volumes:
+      - "${HOME}/.local/share/fitlog:/data:Z"
+      - "${HOME}/.local/state/fitlog/socket:/run/fitlog:Z"
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=320m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    restart: unless-stopped
+    mem_limit: 1g

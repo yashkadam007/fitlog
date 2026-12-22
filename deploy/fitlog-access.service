@@ -1,0 +1,16 @@
+[Unit]
+Description=Fitlog private Tailscale owner gate
+After=fitlog.service
+Wants=fitlog.service
+StartLimitIntervalSec=0
+
+[Service]
+EnvironmentFile=%h/.config/fitlog/host
+ExecStart=/usr/bin/python3 -I %h/Projects/fitlog/deploy/gateway.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

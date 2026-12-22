@@ -1,0 +1,9 @@
+*
+!app
+!app/**
+!public
+!public/**
+!package*.json
+!*.config.mjs
+!server.py
+!imports.py

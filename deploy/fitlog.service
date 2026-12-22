@@ -1,0 +1,18 @@
+[Unit]
+Description=Private Fitlog dashboard
+After=podman-user-wait-network-online.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/Projects/fitlog
+EnvironmentFile=%h/.config/fitlog/host
+ExecStart=/usr/bin/podman-compose up -d
+ExecStop=/usr/bin/podman-compose down
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

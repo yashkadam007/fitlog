@@ -1,0 +1,19 @@
+{
+  "name": "fitlog",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "next build --webpack",
+    "test": "python3 -m unittest discover"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "^4.1.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
