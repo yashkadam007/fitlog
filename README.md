@@ -4,6 +4,12 @@ Fitlog is a self-hosted running and strength journal for one person. Plan your w
 
 The Next.js frontend builds to static files. A Python service serves those files and stores the journal in SQLite. A separate gateway accepts connections from devices owned by the same Tailscale user as the host.
 
+In **History → Running**, choose a year to see monthly distances, the longest run and the change from the previous year. The current year compares through the same calendar date. Choose **Yearly** for all years. Possible duplicates awaiting review stay out of totals.
+
+## Read-only workout integration
+
+Use the existing private socket and an allowed Host header. `GET /api/workouts` returns completed session references and timing. `POST /api/workouts/query` accepts JSON with `ids` and optional kilometre bounds `gt`, `gte`, `lt`, `lte`. Send `X-Workout-Read: 1`. The response contains `details` by ID, `matches` and `total_km` for those matches. Both reads use the same corrected sessions as History. Neither returns plans, notes or recovery records. Protect the socket like the database: the server also has write routes.
+
 ## Data and privacy
 
 - Start with an empty journal or upload an Apple Health ZIP and a Hevy CSV from **Import**. Imports are manual. The upload limit is 300 MB per file.

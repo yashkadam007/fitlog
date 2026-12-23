@@ -11,5 +11,5 @@ RUN npm run build
 FROM docker.io/library/python:3.14-slim
 WORKDIR /app
 COPY --from=build /src/out ./out
-COPY imports.py server.py ./
+COPY imports.py server.py training.py ./
 ENTRYPOINT ["python3","-B","server.py"]

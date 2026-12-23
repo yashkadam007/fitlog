@@ -16,6 +16,7 @@ from xml.parsers.expat import ExpatError
 from zipfile import BadZipFile
 
 from imports import IST, apple, hevy, number
+import training
 
 DB = Path(os.environ.get("FITLOG_DATA", "/data")) / "fitlog.db"
 LIMIT = 300 * 1024**2
@@ -53,7 +54,7 @@ def race_goal():
         return None
 
 
-def state(db):
+def workouts(db):
     def rows(table):
         return [json.loads(r[0]) for r in db.execute("SELECT value FROM " + table)]
     entries = rows("entries")
@@ -85,8 +86,16 @@ def state(db):
             hidden.add(other["id"])
         else:
             e["review"] = True
-    return dict(today=datetime.now(IST).date().isoformat(), race=race_goal(), plans=rows("plans"),
-                entries=[e for e in entries if e["id"] not in hidden], recovery=rows("recovery"),
+    return [e for e in entries if e["id"] not in hidden]
+
+
+def state(db):
+    def rows(table):
+        return [json.loads(r[0]) for r in db.execute("SELECT value FROM " + table)]
+    entries = workouts(db)
+    today = datetime.now(IST).date().isoformat()
+    return dict(today=today, running=training.running(entries, today), race=race_goal(), plans=rows("plans"),
+                entries=entries, recovery=rows("recovery"),
                 imports=dict(db.execute("SELECT source,stamp FROM imports")))
 
 
@@ -191,7 +200,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/api/state":
+        if self.path == "/api/workouts":
+            with closing(connect()) as db:
+                self.reply({"entries": training.references(workouts(db))})
+        elif self.path == "/api/state":
             with closing(connect()) as db:
                 db.execute("BEGIN")
                 self.reply(state(db))
@@ -201,6 +213,18 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if self.path == "/api/workouts/query":
+            if self.headers.get("X-Workout-Read") != "1":
+                return self.send_error(403)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1024**2:
+                    raise ValueError()
+                request = json.loads(self.rfile.read(size))
+                with closing(connect()) as db:
+                    return self.reply(training.query(workouts(db), request))
+            except (ValueError, KeyError, TypeError, OverflowError):
+                return self.reply({"error": "Check workout IDs and distance filters."}, 400)
         if self.headers.get("X-Fitlog") != "1":
             return self.send_error(403)
         try:

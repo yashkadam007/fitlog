@@ -51,3 +51,20 @@ class HttpTest(unittest.TestCase):
             self.assertEqual(self.request("POST","/api/hevy",data,**{"X-Fitlog":"1"})[0],200)
         loaded = json.loads(self.request("GET","/api/state")[1])
         self.assertEqual(len(loaded["entries"]),1)
+
+    def test_training_views_share_the_same_runs(self):
+        for day, km in (("2024-12-31", 5), ("2025-01-01", 7), ("2025-01-02", 8)):
+            body = json.dumps(dict(op="log", date=day, kind="run", km=km, title="Easy", note="Private"))
+            self.assertEqual(self.request("POST", "/api/edit", body, **{"X-Fitlog":"1"})[0], 200)
+        years = json.loads(self.request("GET", "/api/state")[1])["running"]
+        self.assertEqual(years["2024"]["months"][11], 5)
+        self.assertEqual(years["2025"]["months"], [15]+[0]*11)
+        self.assertEqual(years["2025"]["longest"], 8)
+        refs = json.loads(self.request("GET", "/api/workouts")[1])["entries"]
+        self.assertTrue(all("note" not in r and "km" not in r for r in refs))
+        body = json.dumps(dict(ids=[r["id"] for r in refs], gt=7))
+        path = "/api/workouts/query"
+        self.assertEqual(self.request("POST", path, body)[0], 403)
+        result = json.loads(self.request("POST", path, body, **{"X-Workout-Read":"1"})[1])
+        self.assertEqual(result["total_km"], 8)
+        self.assertEqual([result["details"][k]["km"] for k in result["matches"]], [8])

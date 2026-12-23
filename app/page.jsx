@@ -20,7 +20,9 @@ const pace = (e) => {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}/km`;
 };
 const source = (e) =>
-  e.id.startsWith("apple:")
+  e.id.startsWith("strava:")
+    ? "Strava"
+    : e.id.startsWith("apple:")
     ? "Apple Health"
     : e.id.startsWith("hevy:")
       ? "Hevy"
@@ -172,6 +174,38 @@ function Recovery({ data, compact = false }) {
     </section>
   );
 }
+function Running({ data }) {
+  const [mode, setMode] = useState("Monthly");
+  const [year, setYear] = useState(data.today.slice(0, 4));
+  const years = Object.keys(data.running);
+  const monthly = mode === "Monthly";
+  const selected = data.running[year];
+  const totals = monthly ? [selected] : Object.values(data.running);
+  const points = monthly ? selected.months.map((value, i) => {
+    const day = `${year}-${String(i + 1).padStart(2, "0")}-01`;
+    return { day, value, label: fmt(day, { month: "short" }) };
+  }) : years.map(y => ({ day: y, value: data.running[y].km, label: y }));
+  const previous = data.running[Number(year) - 1];
+  const current = data.today.startsWith(year);
+  const difference = previous && round(selected.km - (current ? previous.comparable : previous.km));
+  return <div className="running">
+    <header>
+      <h3>Running distance</h3>
+      <Toggle choices={["Monthly", "Yearly"]} value={mode} set={setMode} />
+      {monthly && <select aria-label="Running year" value={year} onChange={e => setYear(e.target.value)}>
+        {years.slice().reverse().map(y => <option key={y}>{y}</option>)}
+      </select>}
+    </header>
+    <div className="stats">
+      <div><small>Distance</small><b>{km(totals)} km</b></div>
+      <div><small>Runs</small><b>{totals.reduce((n, y) => n + y.runs, 0)}</b></div>
+      <div><small>Longest</small><b>{round(Math.max(...totals.map(y => y.longest))) || "–"} km</b></div>
+    </div>
+    <div className="running-chart"><Chart points={points} highlight={false} /></div>
+    {monthly && previous && <p>{difference > 0 ? "+" : ""}{difference} km vs {Number(year) - 1}
+      {current && ` through ${fmt(data.today)}`}.</p>}
+  </div>;
+}
 function History({ data, open }) {
   const [type, setType] = useState("All"),
     [q, search] = useState(""),
@@ -194,7 +228,7 @@ function History({ data, open }) {
           set={setType}
         />
       </header>
-      {type !== "Running" && <ExerciseHistory entries={data.entries} />}
+      {type === "Running" ? <Running data={data} /> : <ExerciseHistory entries={data.entries} />}
       <input
         className="search"
         aria-label="Search workouts"

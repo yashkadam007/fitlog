@@ -284,6 +284,11 @@ progress::-moz-progress-bar {
 .meter:last-child progress::-webkit-progress-value {
   background: #a08dcc;
 }
+.running { margin: 22px 0; }
+.running header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.running select { width: auto; margin: 0; }
+.running-chart { overflow-x: auto; }
+.running-chart .bar { min-width: 42px; }
 .bars {
   height: 168px;
   display: flex;

@@ -35,6 +35,12 @@ try {
         `${tab} overflows at ${width}`,
       );
       if (tab === "History") {
+        await click("Running");
+        await p.getByLabel("Running year").waitFor();
+        assert.equal(await p.locator(".running .bar").count(), 12);
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await click("Yearly");
+        assert(await p.locator(".running .bar").count() > 0);
         await click("Gym");
         if (await p.locator("#exercise-history select").count()) {
           await p.locator("#exercise-history summary").click();
